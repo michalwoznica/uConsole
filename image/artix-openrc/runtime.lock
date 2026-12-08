@@ -32,4 +32,5 @@ REPLACED_NTP_OPENRC_PKGNAME=ntp-openrc
 REPLACED_NTP_SERVICE_NAMES="sntp ntp-client ntpd"
 
 CHRONY_SERVICE=chrony
+CHRONY_NM_DISPATCHER=20-chrony-onoffline.sh
 BRIGHTNESS_SERVICE=uconsole-brightness-keys

@@ -330,7 +330,10 @@ restore_target_ldconfig
 
 printf 'Applying Artix/OpenRC brightness and RTC-less clock policy...\n'
 test -x "$rootfs/usr/bin/evtest"
+test -x "$rootfs/usr/bin/chronyc"
 test -x "$rootfs/usr/bin/chronyd"
+test -x "$rootfs/usr/lib/nm-dispatcher"
+test -f "$rootfs/usr/share/dbus-1/system-services/org.freedesktop.nm_dispatcher.service"
 test -x "$rootfs/etc/init.d/$CHRONY_SERVICE"
 
 install -Dm0755 \
@@ -339,6 +342,9 @@ install -Dm0755 \
 install -Dm0644 \
     "$repo_root/image/artix-openrc/rootfs/chrony-uconsole.conf" \
     "$rootfs/etc/chrony.conf"
+install -Dm0700 \
+    "$repo_root/image/artix-openrc/rootfs/chrony-uconsole-nm-dispatcher" \
+    "$rootfs/etc/NetworkManager/dispatcher.d/$CHRONY_NM_DISPATCHER"
 
 chrony_openrc_conf="$rootfs/etc/conf.d/$CHRONY_SERVICE"
 if [[ ! -f "$chrony_openrc_conf" ]]; then
@@ -398,6 +404,18 @@ cmp -s \
 cmp -s \
     "$repo_root/image/artix-openrc/rootfs/chrony-uconsole.conf" \
     "$rootfs/etc/chrony.conf"
+cmp -s \
+    "$repo_root/image/artix-openrc/rootfs/chrony-uconsole-nm-dispatcher" \
+    "$rootfs/etc/NetworkManager/dispatcher.d/$CHRONY_NM_DISPATCHER"
+if [[ "$(stat -Lc '%a' "$rootfs/etc/NetworkManager/dispatcher.d/$CHRONY_NM_DISPATCHER")" != "700" ]]; then
+    printf 'ERROR: chrony NetworkManager dispatcher does not have mode 0700.\n' >&2
+    exit 1
+fi
+grep -Fxq 'pool pool.ntp.org iburst' "$rootfs/etc/chrony.conf"
+if grep -Eq '^[[:space:]]*(pool|server|peer)[[:space:]].*[[:space:]]offline([[:space:]]|$)' "$rootfs/etc/chrony.conf"; then
+    printf 'ERROR: chrony sources must not start offline; this would race a NetworkManager connection established before chronyd starts.\n' >&2
+    exit 1
+fi
 grep -Fxq 'rc_need="!net"' "$chrony_openrc_conf"
 grep -Fxq 'FAST_STARTUP="yes"' "$chrony_openrc_conf"
 if [[ "$(awk '/^[[:space:]]*rc_need[[:space:]]*=/{n++} END{print n+0}' "$chrony_openrc_conf")" -ne 1 ||

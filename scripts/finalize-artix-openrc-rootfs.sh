@@ -26,7 +26,7 @@ source "$repo_root/image/artix-openrc/bluetooth.lock"
 # shellcheck disable=SC1091
 source "$repo_root/image/artix-openrc/runtime.lock"
 
-required_commands=(cmp diff find grep install mktemp pacman readlink rm sort)
+required_commands=(awk cmp diff find grep install mktemp pacman readlink rm sort stat)
 missing=()
 for cmd in "${required_commands[@]}"; do
     command -v "$cmd" >/dev/null 2>&1 || missing+=("$cmd")
@@ -161,6 +161,18 @@ cmp -s \
 cmp -s \
     "$repo_root/image/artix-openrc/rootfs/chrony-uconsole.conf" \
     "$rootfs/etc/chrony.conf"
+cmp -s \
+    "$repo_root/image/artix-openrc/rootfs/chrony-uconsole-nm-dispatcher" \
+    "$rootfs/etc/NetworkManager/dispatcher.d/$CHRONY_NM_DISPATCHER"
+if [[ "$(stat -Lc '%a' "$rootfs/etc/NetworkManager/dispatcher.d/$CHRONY_NM_DISPATCHER")" != "700" ]]; then
+    printf 'ERROR: final chrony NetworkManager dispatcher does not have mode 0700.\n' >&2
+    exit 1
+fi
+grep -Fxq 'pool pool.ntp.org iburst' "$rootfs/etc/chrony.conf"
+if grep -Eq '^[[:space:]]*(pool|server|peer)[[:space:]].*[[:space:]]offline([[:space:]]|$)' "$rootfs/etc/chrony.conf"; then
+    printf 'ERROR: final chrony source policy must remain immediately usable when network already exists.\n' >&2
+    exit 1
+fi
 chrony_openrc_conf="$rootfs/etc/conf.d/$CHRONY_SERVICE"
 grep -Fxq 'rc_need="!net"' "$chrony_openrc_conf"
 grep -Fxq 'FAST_STARTUP="yes"' "$chrony_openrc_conf"
@@ -172,7 +184,10 @@ fi
 test -f "$rootfs/usr/lib/sysusers.d/chrony.conf"
 test -f "$rootfs/usr/lib/tmpfiles.d/chrony.conf"
 test -x "$rootfs/usr/bin/evtest"
+test -x "$rootfs/usr/bin/chronyc"
 test -x "$rootfs/usr/bin/chronyd"
+test -x "$rootfs/usr/lib/nm-dispatcher"
+test -f "$rootfs/usr/share/dbus-1/system-services/org.freedesktop.nm_dispatcher.service"
 test -x "$rootfs/etc/init.d/$CHRONY_SERVICE"
 
 if [[ -L "$rootfs/etc/resolv.conf" || ! -f "$rootfs/etc/resolv.conf" ]]; then

@@ -224,8 +224,9 @@ it is not a new physical-validation candidate.
   `ntp-openrc` time-sync stack with the pinned `chrony` / `chrony-openrc`
   runtime closure; install pinned `evtest`; enable the native OpenRC
   `uconsole-brightness-keys` service; replace RTC-dependent `hwclock` with
-  OpenRC `swclock`; install the RTC-less chrony client policy; and enable native
-  OpenRC `chrony` in a non-blocking, network-independent startup mode so it can
+  OpenRC `swclock`; install the RTC-less chrony client policy plus the
+  NetworkManager-to-chrony dispatcher bridge; and enable native OpenRC `chrony`
+  in a non-blocking, network-independent startup mode so it can
   synchronize after connectivity appears on a fresh image.
 - `finalize-artix-openrc-rootfs.sh` — verify the completed OpenRC service
   policy, install the target-specific deterministic `cmdline.txt` and

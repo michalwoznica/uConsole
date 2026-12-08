@@ -1,0 +1,31 @@
+#!/bin/sh
+# uConsole NetworkManager -> chrony connectivity bridge.
+#
+# chronyd intentionally starts without an OpenRC `net` dependency so a fresh
+# uConsole can boot before Wi-Fi is configured. If DNS is unavailable at
+# chronyd startup, `chronyc online` forces immediate retry of unresolved NTP
+# source names when NetworkManager later establishes connectivity. `onoffline`
+# then reconciles known sources against the routes that actually exist.
+
+export LC_ALL=C
+
+chronyc=/usr/bin/chronyc
+
+if [ "$#" -lt 2 ]; then
+    exit 0
+fi
+
+case "$2" in
+    up|dhcp4-change|dhcp6-change|connectivity-change)
+        "$chronyc" online >/dev/null 2>&1 || exit 0
+        "$chronyc" onoffline >/dev/null 2>&1 || true
+        ;;
+    down)
+        "$chronyc" onoffline >/dev/null 2>&1 || true
+        ;;
+    *)
+        exit 0
+        ;;
+esac
+
+exit 0

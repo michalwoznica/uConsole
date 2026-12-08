@@ -160,6 +160,9 @@ necessary on physical hardware:
 - installs an RTC-less chrony client policy using the global `pool.ntp.org`
   pool with `iburst` and `makestep 1.0 3`, so a clock that starts far from real
   time can be stepped promptly once NTP becomes reachable;
+- installs a NetworkManager dispatcher bridge which forces chronyd to retry
+  unresolved pool names when connectivity appears, then reconciles known
+  source online/offline state against the routes that actually exist;
 - overrides only the packaged OpenRC service startup policy needed by this
   target: the `chrony` OpenRC service does not hard-depend on OpenRC `net` and uses the packaged
   non-blocking `FAST_STARTUP` path. This lets it remain running on a fresh image
