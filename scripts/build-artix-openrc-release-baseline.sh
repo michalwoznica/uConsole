@@ -10,7 +10,8 @@ container_runtime="${CONTAINER_RUNTIME:-podman}"
 bundle_dir="${UCONSOLE_ARTIX_BASELINE_BUNDLE_DIR:-$repo_root/out/baselines/$ARTIX_BASELINE_ID}"
 workdir="${UCONSOLE_ARTIX_LOCKED_BUILD_DIR:-$repo_root/build/locked-rebuild/$ARTIX_BASELINE_ID}"
 artifact_dir="${UCONSOLE_ARTIX_LOCKED_ARTIFACT_DIR:-$repo_root/out/locked-rebuild/$ARTIX_BASELINE_ID}"
-builder_ref="${UCONSOLE_ARTIX_LOCKED_BUILDER_IMAGE:-$ARTIX_BASELINE_BUILDER_IMAGE_REFERENCE}"
+immutable_builder_ref="docker.io/library/archlinux@$ARTIX_BASELINE_BUILDER_IMAGE_DIGEST"
+builder_ref="${UCONSOLE_ARTIX_LOCKED_BUILDER_IMAGE:-$immutable_builder_ref}"
 
 case "$container_runtime" in
     podman)

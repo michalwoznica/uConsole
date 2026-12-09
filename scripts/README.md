@@ -241,3 +241,17 @@ it is not a new physical-validation candidate.
   offline NetworkManager, BlueZ and runtime package closures, runs all Artix
   rootfs integration layers in order, finalizes boot identity, and invokes the image
   builder. Package acquisition remains separate from deterministic assembly.
+- `verify-artix-openrc-baseline-bundle.sh` — verify the accepted external
+  Artix baseline bundle against `image/artix-openrc/release-baseline.lock`,
+  including the exact payload file set, SHA-256 identities, rootfs identity,
+  package architectures and primary package metadata.
+- `prepare-artix-openrc-release-baseline.sh` — for a fresh clone, download the
+  exact deterministic GitHub Release archive recorded by the Artix baseline
+  lock, verify it before extraction, verify the extracted bundle, and acquire
+  the builder image by immutable registry digest. This is the only
+  network-enabled preparation step for the accepted locked rebuild.
+- `build-artix-openrc-release-baseline.sh` — perform the accepted Artix locked
+  rebuild from that bundle using the exact locally-present validated builder
+  image, with container networking disabled and no live package refresh, rootfs
+  download, or builder-image pull. It emits the normal validated Artix image
+  artifacts plus a final package inventory for output-side comparison.

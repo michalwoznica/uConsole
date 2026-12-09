@@ -40,6 +40,14 @@ ARTIX_BASELINE_BUNDLE_FORMAT=1
 ARTIX_BASELINE_BUNDLE_META_SHA256=5e085cefa30238e5d53fed010f25879efe2c24a9a10871e2306b1e179488d039
 ARTIX_BASELINE_BUNDLE_FILES_SHA256=9dbaf6abdcff9197a12ee44736ee75860a0f718a54b005958a1b586f46e20a29
 
+# Deterministic GitHub Release archive carrying the external baseline bundle.
+# The tracked hash is authoritative; the separately published .sha256 asset is
+# for convenient manual verification only.
+ARTIX_BASELINE_RELEASE_TAG=artix-openrc-20260921-96e779d-baseline
+ARTIX_BASELINE_ARCHIVE_FILENAME=uconsole-artix-openrc-20260921-96e779d-baseline.tar.zst
+ARTIX_BASELINE_ARCHIVE_SIZE=1222790828
+ARTIX_BASELINE_ARCHIVE_SHA256=046ee15619f9fc1ae492849a0cd9506cd0f8b3cb750506f6e52caa1b42fad7c6
+
 # Exact builder image used for the physically validated candidate. Locked
 # rebuilds refuse to pull or substitute another image and run it by verified ID.
 ARTIX_BASELINE_BUILDER_IMAGE_REFERENCE=docker.io/library/archlinux:base-devel

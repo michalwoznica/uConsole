@@ -231,15 +231,71 @@ that integration layer. The configurators validate package architecture and the
 committed top-level package identities before performing their offline
 transactions.
 
+## Accepted baseline and locked rebuild
+
+`release-baseline.lock` records the exact Artix/OpenRC candidate accepted after
+physical validation on 2026-12-09. The accepted input bundle is external to Git
+and is identified by its bundle metadata/hash manifest plus the exact pinned
+builder image identity. The bundle contains the dated ARMtix rootfs, accepted
+`linux-uconsole` package, Raspberry Pi firmware/bootloader packages, and the
+complete NetworkManager, BlueZ, and runtime package closures used for the
+validated image.
+
+`scripts/verify-artix-openrc-baseline-bundle.sh` verifies the bundle file set,
+all payload hashes, package architectures, primary package identities, rootfs
+identity, and the recorded physical-image provenance before a locked rebuild is
+allowed.
+
+`scripts/build-artix-openrc-release-baseline.sh` reconstructs the Artix rootfs
+from that bundle with container networking disabled. It refuses live package
+refreshes, rootfs downloads, builder-image pulls, and builder substitution. The
+pinned builder already contains the offline composition toolchain, so no
+`pacman -Syu` is needed in locked-rebuild mode. The completed image still passes
+the normal Artix image validator and the rebuild records a final package
+inventory for comparison/promotion.
+
+The baseline bundle is expected by default at:
+
+```text
+out/baselines/artix-openrc-20260921-96e779d/
+```
+
+For a fresh clone, `scripts/prepare-artix-openrc-release-baseline.sh` is the
+network-enabled acquisition step. It downloads the deterministic baseline
+archive from the dedicated GitHub Release, verifies its tracked size and
+SHA-256 before extraction, verifies the extracted bundle against
+`release-baseline.lock`, and acquires the builder image by its immutable registry
+digest if it is not already present. No moving package or rootfs repositories
+are consulted.
+
+After preparation, the actual rebuild is deliberately separate and offline:
+
+```text
+scripts/prepare-artix-openrc-release-baseline.sh
+scripts/build-artix-openrc-release-baseline.sh
+```
+
+The second command refuses live downloads or package refreshes and runs the
+builder container with networking disabled. The final installed package count
+and canonical package-inventory hash must match the physically validated
+baseline before the rebuild is accepted.
+
+It can be overridden with `UCONSOLE_ARTIX_BASELINE_BUNDLE_DIR`. Publication of
+the captured bundle as a downloadable release asset is a separate distribution
+step after the locked offline rebuild has been proven.
+
 ## Current status
 
-The first complete Artix/OpenRC image was built successfully and physically
-validated on the uConsole. Boot/console, Wi-Fi/NetworkManager, DNS, Bluetooth,
-battery/charging, power-button policy, analog audio/headphone switching and
-clean power-off all passed. Physical validation also identified two concrete
-runtime defects: the brightness handler lacked its `evtest` dependency/service,
-and the RTC-less device was incorrectly using `hwclock`, leaving the system at
-1970 after reboot. This checkpoint adds the corresponding OpenRC-native fixes;
-a rebuilt image and focused regression validation of brightness keys plus clock
-behavior remain required before the Artix target can be treated as
-release-ready.
+The current Artix/OpenRC image is physically validated on the uConsole.
+Boot/console, Wi-Fi/NetworkManager, DNS, Bluetooth, battery/charging,
+power-button policy, analog audio/headphone switching, clean power-off,
+brightness keys, RTC-less `swclock` persistence, and automatic Chrony
+synchronization after NetworkManager connectivity have passed on hardware.
+
+The accepted physical image was rebuilt from the exact preserved package/rootfs
+inputs after the NetworkManager-to-Chrony dispatcher fix and then reflashed from
+scratch. On that fresh image Chrony discovered sources and synchronized without
+manual `chronyc online`, proving that the committed dispatcher is present and
+working automatically. The current phase is reproducibility: freeze those exact
+accepted inputs, prove a fully network-disabled locked rebuild, then publish the
+baseline bundle needed by third-party builders.
