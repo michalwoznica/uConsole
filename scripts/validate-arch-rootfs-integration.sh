@@ -9,7 +9,7 @@ fi
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 rootfs_lock="$repo_root/image/archlinuxarm/rootfs.lock"
 kernel_lock="$repo_root/kernel/source.lock"
-pkgbuild="$repo_root/image/archlinuxarm/packages/linux-uconsole/PKGBUILD"
+pkgbuild="$repo_root/image/shared/packages/linux-uconsole/PKGBUILD"
 
 for required in "$rootfs_lock" "$kernel_lock" "$pkgbuild"; do
     if [[ ! -s "$required" ]]; then
@@ -246,7 +246,7 @@ do
 done
 
 printf 'Staging real linux-uconsole makepkg workspace...\n'
-bash "$repo_root/scripts/stage-arch-kernel-package.sh" "$package_stage"
+bash "$repo_root/scripts/stage-kernel-package.sh" "$package_stage"
 mkdir -p "$pkgdest" "$build_home"
 
 if ! id -u uconsole-build >/dev/null 2>&1; then
@@ -368,7 +368,7 @@ fi
 
 printf 'Installing project boot policy outside the kernel package...\n'
 install -Dm644 \
-    "$repo_root/image/archlinuxarm/boot/config-uconsole-cm4.txt" \
+    "$repo_root/image/shared/boot/config-uconsole-cm4.txt" \
     "$rootfs/boot/config.txt"
 
 printf 'Verifying target package database transition...\n'
@@ -407,7 +407,7 @@ test -s "$rootfs/etc/mkinitcpio.d/linux-uconsole.preset"
 test -d "$rootfs/usr/lib/modules/$kernel_release"
 
 cmp -s \
-    "$repo_root/image/archlinuxarm/boot/config-uconsole-cm4.txt" \
+    "$repo_root/image/shared/boot/config-uconsole-cm4.txt" \
     "$rootfs/boot/config.txt"
 
 printf 'Checking authoritative local package file records...\n'

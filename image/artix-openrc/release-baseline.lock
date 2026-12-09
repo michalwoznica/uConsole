@@ -1,0 +1,67 @@
+# Accepted Artix Linux / OpenRC uConsole release baseline.
+#
+# This records the exact inputs that produced the physically validated image
+# accepted on 2026-12-09. The baseline bundle itself is distributed separately
+# from Git; locked rebuilds verify its metadata and every payload byte before
+# use. Promotion to another baseline must be explicit and follow physical
+# validation of that candidate.
+
+ARTIX_BASELINE_ID=artix-openrc-20260921-96e779d
+ARTIX_BASELINE_STATUS=accepted
+ARTIX_BASELINE_ACCEPTED_UTC=2026-12-09
+ARTIX_BASELINE_VALIDATED_GIT_COMMIT=96e779dbd9ba2035e7c7776f910b2f541dfbabf3
+
+ARTIX_BASELINE_ROOTFS_RELEASE=20260921
+ARTIX_BASELINE_ROOTFS_FILENAME=armtix-openrc-20260921.tar.xz
+ARTIX_BASELINE_ROOTFS_SIZE=1171764144
+ARTIX_BASELINE_ROOTFS_SHA256=250abf136930f5c7d4ba1a6d2b9b56f6b32acb072e05ccb4b6ab7aa23b834699
+
+ARTIX_BASELINE_KERNEL_FILENAME=linux-uconsole-6.18.64-1-aarch64.pkg.tar.zst
+ARTIX_BASELINE_KERNEL_RELEASE=6.18.64-1-uconsole
+ARTIX_BASELINE_KERNEL_SHA256=e4eb51edf12d7022ee96a5599ac7643dc665afd02aad1ecdd074c3e108674206
+
+ARTIX_BASELINE_FIRMWARE_FILENAME=firmware-raspberrypi-20260311-1-any.pkg.tar.xz
+ARTIX_BASELINE_FIRMWARE_SHA256=0b4d50957670f80a18590dc0d355cd3e276eba94630f53f0432ee781a6aad4ee
+ARTIX_BASELINE_BOOTLOADER_FILENAME=raspberrypi-bootloader-20261118-1-any.pkg.tar.xz
+ARTIX_BASELINE_BOOTLOADER_SHA256=41406d49e731d0a78d946700d903a98949fd123994d9b00e2817ac16fc1f23fd
+
+ARTIX_BASELINE_NETWORK_PAYLOAD_COUNT=18
+ARTIX_BASELINE_BLUETOOTH_PAYLOAD_COUNT=6
+ARTIX_BASELINE_RUNTIME_PAYLOAD_COUNT=3
+ARTIX_BASELINE_TOTAL_PAYLOAD_COUNT=31
+
+# Canonical final installed-package inventory from the physically validated
+# candidate. Locked rebuilds must reproduce this package set exactly.
+ARTIX_BASELINE_FINAL_PACKAGE_COUNT=213
+ARTIX_BASELINE_FINAL_INVENTORY_SHA256=9f3f2a13fa5d79b56c0bcfcb7ad5335a0b0cd2bb01bdf46a5c18230a3582597e
+
+# Identity of the captured baseline bundle directory.
+ARTIX_BASELINE_BUNDLE_FORMAT=1
+ARTIX_BASELINE_BUNDLE_META_SHA256=5e085cefa30238e5d53fed010f25879efe2c24a9a10871e2306b1e179488d039
+ARTIX_BASELINE_BUNDLE_FILES_SHA256=9dbaf6abdcff9197a12ee44736ee75860a0f718a54b005958a1b586f46e20a29
+
+# Deterministic GitHub Release archive carrying the external baseline bundle.
+# The tracked hash is authoritative; the separately published .sha256 asset is
+# for convenient manual verification only.
+ARTIX_BASELINE_RELEASE_TAG=artix-openrc-20260921-96e779d-baseline
+ARTIX_BASELINE_ARCHIVE_FILENAME=uconsole-artix-openrc-20260921-96e779d-baseline.tar.zst
+ARTIX_BASELINE_ARCHIVE_SIZE=1222790828
+ARTIX_BASELINE_ARCHIVE_SHA256=046ee15619f9fc1ae492849a0cd9506cd0f8b3cb750506f6e52caa1b42fad7c6
+
+# Exact builder image used for the physically validated candidate. Locked
+# rebuilds refuse to pull or substitute another image and run it by verified ID.
+ARTIX_BASELINE_BUILDER_IMAGE_REFERENCE=docker.io/library/archlinux:base-devel
+ARTIX_BASELINE_BUILDER_IMAGE_ID=3f2743e9ec055adcc0ae9c3a4b055aad2daca4c48aedf3198c8213efe440eda8
+ARTIX_BASELINE_BUILDER_IMAGE_DIGEST=sha256:97119fd9e21219b02b3c14ba256c9d3c0d031d07fc26c836c41ed793beeb5b74
+
+# Accepted physical image identity. This remains provenance for the candidate
+# that passed hardware validation. Filesystem creation can contain metadata
+# that prevents a rebuild from being byte-identical, so semantic/package
+# identity is the release invariant unless that is tightened later.
+ARTIX_BASELINE_IMAGE_RAW_SHA256=0dce7ad0e159b97ae2e9337e3ac7c50667af147c260a182bc6d9320596abb930
+ARTIX_BASELINE_IMAGE_COMPRESSED_SHA256=19021d46a49015d0df01b993ce08c68dd9e555e7b9e002e9cdeae33c6f2625cf
+ARTIX_BASELINE_REBUILD_MODE=locked-rebuild
+ARTIX_BASELINE_BYTE_IDENTICAL_IMAGE_REQUIRED=no
+ARTIX_BASELINE_LIVE_PACKAGE_REFRESH_ALLOWED=no
+ARTIX_BASELINE_LIVE_ROOTFS_DOWNLOAD_ALLOWED=no
+ARTIX_BASELINE_CONTAINER_NETWORK=none

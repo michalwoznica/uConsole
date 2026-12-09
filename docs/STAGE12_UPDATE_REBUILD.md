@@ -80,7 +80,7 @@ These inputs can change without any repository pin changing.
 
 #### A. Final target userspace — highest-impact rolling input
 
-`scripts/build-stage10-rootfs.sh` runs:
+`scripts/build-archlinuxarm-rootfs.sh` runs:
 
 ```text
 pacman ... -Syu <uConsole package-name set>
@@ -114,7 +114,7 @@ This is the most important Stage 12 finding.
 
 #### B. Disposable Arch build container
 
-`scripts/build-stage10-host.sh` runs:
+`scripts/build-archlinuxarm.sh` runs:
 
 ```text
 docker.io/library/archlinux:base-devel
@@ -541,7 +541,7 @@ that the accepted baseline still agrees with:
 
 - `image/archlinuxarm/rootfs.lock`;
 - `kernel/source.lock`;
-- `image/archlinuxarm/packages/linux-uconsole/PKGBUILD`.
+- `image/shared/packages/linux-uconsole/PKGBUILD`.
 
 Only after those local invariants pass does it query upstream. For the Arch
 rootfs it reads the already configured rootfs mirror directory and selects the
@@ -768,7 +768,7 @@ future update cycle is explicitly started.
 ## 9. Public-release handoff
 
 The next project checkpoint is publication of the stable Arch implementation,
-not another kernel update and not ARMtix/Artix implementation yet.
+not another kernel update and not Artix implementation yet.
 
 For publication:
 
@@ -781,7 +781,7 @@ For publication:
   remains reproducibility evidence and is not the hardware-tested release image;
 - repository content/history, release assets, licenses/provenance and public
   documentation must be reviewed before visibility changes;
-- future ARMtix/Artix OpenRC work should begin only after that publication
+- future Artix OpenRC work should begin only after that publication
   checkpoint and should live on a dedicated development branch until validated.
 
 
@@ -796,7 +796,7 @@ For publication:
 - The physically validated Stage 12F/12G image remains the release artifact;
   the locked-rebuild image is evidence only.
 - Stage 12 is closed and no further update cycle is active.
-- Next checkpoint is public-repository/release preparation; ARMtix/Artix work is
+- Next checkpoint is public-repository/release preparation; Artix work is
   deferred until publication is complete and will occur on a development branch.
 
 ### 2026-11-22 — Stage 12F/12G candidate build and physical-validation closeout

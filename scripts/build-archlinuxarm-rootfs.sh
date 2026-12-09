@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if [[ "$(id -u)" -ne 0 ]]; then
-    printf 'ERROR: Stage 10 rootfs builder must run as root in the disposable Arch container.\n' >&2
+    printf 'ERROR: Arch Linux ARM rootfs builder must run as root in the disposable Arch container.\n' >&2
     exit 1
 fi
 
@@ -106,11 +106,11 @@ download_versioned_input() {
     download_from_base "$ROOTFS_FALLBACK_BASE_URL" "$name" "$output"
 }
 
-printf 'Checking Stage 10 authenticated-rootfs policy...\n'
+printf 'Checking Arch Linux ARM authenticated-rootfs policy...\n'
 
 case "$ROOTFS_FILENAME" in
     *-latest*)
-        printf 'ERROR: Stage 10 rootfs input must be versioned, not -latest.\n' >&2
+        printf 'ERROR: Arch Linux ARM rootfs input must be versioned, not -latest.\n' >&2
         exit 1
         ;;
 esac
@@ -320,7 +320,7 @@ if [[ -n "$prebuilt_kernel_package" ]]; then
     cp -a "$prebuilt_kernel_package" "$output_package_dir/"
 else
     printf 'Staging linux-uconsole package workspace...\n'
-    bash "$repo_root/scripts/stage-arch-kernel-package.sh" "$package_stage"
+    bash "$repo_root/scripts/stage-kernel-package.sh" "$package_stage"
     mkdir -p "$build_home"
 
     if ! id -u uconsole-build >/dev/null 2>&1; then
@@ -380,13 +380,13 @@ grep -Fxq 'conflict = uboot-raspberrypi' "$pkginfo"
 
 printf 'Preparing cross-architecture pacman transaction...\n'
 system_hooks="$output_rootfs/usr/share/libalpm/hooks"
-system_hooks_saved="$output_rootfs/usr/share/libalpm/hooks.stage10-saved"
-system_hooks_updated="$output_rootfs/usr/share/libalpm/hooks.stage10-updated"
+system_hooks_saved="$output_rootfs/usr/share/libalpm/hooks.uconsole-saved"
+system_hooks_updated="$output_rootfs/usr/share/libalpm/hooks.uconsole-updated"
 custom_hooks="$output_rootfs/etc/pacman.d/hooks"
-custom_hooks_saved="$output_rootfs/etc/pacman.d/hooks.stage10-saved"
+custom_hooks_saved="$output_rootfs/etc/pacman.d/hooks.uconsole-saved"
 
 if [[ -e "$system_hooks_saved" || -e "$system_hooks_updated" || -e "$custom_hooks_saved" ]]; then
-    printf 'ERROR: unexpected Stage 10 hook-save path already exists.\n' >&2
+    printf 'ERROR: unexpected Arch Linux ARM hook-save path already exists.\n' >&2
     exit 1
 fi
 
@@ -451,7 +451,7 @@ if (( locked_mode )); then
         "$package_file"
 
     # Preserve hooks installed by the accepted package payloads, but keep them
-    # suppressed during this foreign-architecture replay just as in Stage 10.
+    # suppressed during this foreign-architecture replay, matching the normal Arch Linux ARM build.
     mv "$system_hooks" "$system_hooks_updated"
     mkdir -p "$system_hooks"
 
@@ -558,7 +558,7 @@ depmod \
 
 printf 'Installing final Stage 9C boot/root policy into rootfs tree...\n'
 install -Dm644 \
-    "$repo_root/image/archlinuxarm/boot/config-uconsole-cm4.txt" \
+    "$repo_root/image/shared/boot/config-uconsole-cm4.txt" \
     "$output_rootfs/boot/config.txt"
 install -Dm644 \
     "$repo_root/image/archlinuxarm/boot/cmdline-uconsole-cm4.txt" \
@@ -572,13 +572,13 @@ install -Dm644 \
     "$repo_root/image/archlinuxarm/rootfs/NetworkManager-uconsole.conf" \
     "$output_rootfs/etc/NetworkManager/conf.d/10-uconsole.conf"
 install -Dm644 \
-    "$repo_root/image/archlinuxarm/rootfs/sysctl-uconsole.conf" \
+    "$repo_root/image/shared/rootfs/sysctl-uconsole.conf" \
     "$output_rootfs/etc/sysctl.d/50-uconsole-console.conf"
 install -Dm644 \
     "$repo_root/image/archlinuxarm/rootfs/uconsole-pacman-keyring-init.service" \
     "$output_rootfs/usr/lib/systemd/system/uconsole-pacman-keyring-init.service"
 install -Dm755 \
-    "$repo_root/image/archlinuxarm/rootfs/uconsole-brightness-keys" \
+    "$repo_root/image/shared/rootfs/uconsole-brightness-keys" \
     "$output_rootfs/usr/lib/uconsole/uconsole-brightness-keys"
 install -Dm644 \
     "$repo_root/image/archlinuxarm/rootfs/uconsole-brightness-keys.service" \
@@ -606,7 +606,7 @@ systemctl --root="$output_rootfs" enable \
     uconsole-pacman-keyring-init.service \
     uconsole-brightness-keys.service >/dev/null
 
-printf 'Validating integrated Stage 10 rootfs tree...\n'
+printf 'Validating integrated Arch Linux ARM rootfs tree...\n'
 pacman_target -Q linux-uconsole |
     grep -Fxq "linux-uconsole ${kernel_pkgver}"
 
@@ -694,7 +694,7 @@ grep -Eq '^name:[[:space:]]+ocp8178_bl$' "$backlight_modinfo"
 grep -Eq '^alias:[[:space:]]+of:N\*T\*Cocp8178-backlight$' "$backlight_modinfo"
 
 cmp -s \
-    "$repo_root/image/archlinuxarm/boot/config-uconsole-cm4.txt" \
+    "$repo_root/image/shared/boot/config-uconsole-cm4.txt" \
     "$output_rootfs/boot/config.txt"
 cmp -s \
     "$repo_root/image/archlinuxarm/boot/cmdline-uconsole-cm4.txt" \
@@ -737,4 +737,4 @@ else
     rm -f "$archive" "$md5_file" "$sig_file" "$keyring_source" "$keyring"
 fi
 
-printf 'PASS: Stage 10 integrated rootfs tree prepared.\n'
+printf 'PASS: Arch Linux ARM integrated rootfs tree prepared.\n'

@@ -146,7 +146,7 @@ mkdir -p "$workdir" "$package_dir" "$baseline_package_dir" "$artifact_dir"
 chmod 0755 "$workdir" "$package_dir" "$baseline_package_dir" "$artifact_dir"
 
 printf 'Staging candidate-only PKGBUILD...\n'
-bash "$repo_root/scripts/stage-arch-kernel-package.sh" "$package_stage"
+bash "$repo_root/scripts/stage-kernel-package.sh" "$package_stage"
 sed -i \
     -e "s/^pkgver=.*/pkgver=${candidate_version}/" \
     -e "s/^_commit=.*/_commit=${candidate_commit}/" \
@@ -234,7 +234,7 @@ set +e
     "$builder_image" \
     bash -lc '
         set -euo pipefail
-        bash /repo/scripts/build-stage10-rootfs.sh \
+        bash /repo/scripts/build-archlinuxarm-rootfs.sh \
             /work/rootfs \
             /work/baseline-packages
     '
@@ -276,7 +276,7 @@ sudo -n env \
     UCONSOLE_IMAGE_RPI_LINUX_COMMIT="$candidate_commit" \
     UCONSOLE_IMAGE_CHECKPOINT=Stage12F \
     UCONSOLE_IMAGE_VARIANT="candidate-kernel-${candidate_version}-${candidate_commit:0:12}" \
-    bash "$repo_root/scripts/build-stage10-image.sh" \
+    bash "$repo_root/scripts/build-archlinuxarm-image.sh" \
         "$rootfs_dir" \
         "$package_dir" \
         "$artifact_dir"

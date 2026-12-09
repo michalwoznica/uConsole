@@ -18,7 +18,7 @@ spurious CI `Permission denied` failure.
 
 Stage 7 adds:
 
-- `stage-arch-kernel-package.sh` — create a self-contained Arch makepkg
+- `stage-kernel-package.sh` — create a self-contained `linux-uconsole` makepkg
   workspace without duplicating authoritative project sources in Git;
 - `validate-kernel-config-package.sh` — compose the full pinned source tree,
   execute the actual PKGBUILD `prepare()` path, resolve the uConsole kernel
@@ -61,19 +61,35 @@ Stage 9C adds:
 
 Stage 10 adds:
 
-- `build-stage10-rootfs.sh` — authenticate the pinned ARM rootfs, build/install
+- `build-archlinuxarm-rootfs.sh` — authenticate the pinned ARM rootfs, build/install
   the real `linux-uconsole` package, explicitly generate target kmod metadata
   with host-side `depmod` after the hook-suppressed cross-architecture pacman
   transaction, and emit the completed target rootfs;
-- `build-stage10-image.sh` — create, populate, validate and compress the
+- `build-archlinuxarm-image.sh` — create, populate, validate and compress the
   deterministic partitioned microSD image, including checks that generated
   module dependency/alias metadata survives into the final root filesystem.
+
+## Shared image-building libraries
+
+- `lib/image-partition-filesystems.sh` — distro-neutral helpers that apply a
+  target-provided image-layout lock to write the deterministic partition table
+  and create/verify the boot and root filesystems. Target-specific image
+  identity and geometry remain outside the library.
+- `lib/image-rootfs-copy.sh` — distro-neutral helpers that check whether an
+  already-integrated rootfs fits the mounted root partition with a
+  caller-provided safety margin, then copy the root and boot trees with the
+  project's established rsync semantics. Mounting and target-specific rootfs
+  validation remain outside the library.
+- `lib/image-artifacts.sh` — distro-neutral helper that records the raw image
+  checksum, compresses the completed image with the project's established zstd
+  settings, validates the compressed stream, and records its checksum. Target
+  naming, manifests and artifact-retention policy remain outside the library.
 
 ## Shared local/CI image build entry point
 
 Stage 11 adds:
 
-- `build-stage10-host.sh` — orchestrate the complete Stage 10 image build from
+- `build-archlinuxarm.sh` — orchestrate the complete Arch Linux ARM image build from
   a Linux host. GitHub Actions calls it with Docker; local Arch development
   calls the same script with rootful Podman by default. It preserves the
   existing authenticated-rootfs and image-builder contracts and caches a
@@ -180,3 +196,62 @@ The promotion command intentionally leaves the three promoted tracked lock/
 package files uncommitted after success so they can be reviewed before the
 final Stage 12H commit. The locked-rebuild image is verification evidence only;
 it is not a new physical-validation candidate.
+
+## Artix/OpenRC rootfs composition
+
+- `build-artix-openrc-rootfs.sh` — verify and extract the pinned ARMtix/OpenRC
+  rootfs, replace its generic regular/LTS kernel stack with the shared
+  `linux-uconsole` package plus the pinned Raspberry Pi support payloads, remove
+  stale generic-kernel residue, install shared uConsole rootfs/boot policy, and
+  validate the resulting kernel/hardware-integrated rootfs while preserving the
+  existing OpenRC init/runlevel state. Service-policy integration and final
+  image assembly remain separate later steps.
+- `configure-artix-openrc-networking.sh` — install a caller-supplied offline
+  NetworkManager package closure into an already integrated Artix rootfs, verify
+  the pinned `networkmanager`/`networkmanager-openrc` identities, replace the
+  default-runlevel `dhcpcd` service with OpenRC `NetworkManager`, keep standalone
+  `wpa_supplicant` disabled, and install the Artix-specific direct
+  `/etc/resolv.conf` DNS policy.
+- `configure-artix-openrc-bluetooth.sh` — install a caller-supplied offline
+  BlueZ package closure into an already integrated Artix rootfs, verify the
+  pinned `bluez`/`bluez-utils`/`bluez-openrc` identities, preserve `dbus`, and
+  enable only the OpenRC `bluetoothd` service in the default runlevel.
+- `configure-artix-openrc-elogind.sh` — preserve the pinned ARMtix rootfs
+  `elogind`/`elogind-openrc` installation and native OpenRC boot-runlevel
+  service, then install only the uConsole elogind drop-in that ignores normal
+  power-button presses while leaving other elogind policy at upstream defaults.
+- `configure-artix-openrc-runtime.sh` — replace the stock ARMtix `ntp` /
+  `ntp-openrc` time-sync stack with the pinned `chrony` / `chrony-openrc`
+  runtime closure; install pinned `evtest`; enable the native OpenRC
+  `uconsole-brightness-keys` service; replace RTC-dependent `hwclock` with
+  OpenRC `swclock`; install the RTC-less chrony client policy plus the
+  NetworkManager-to-chrony dispatcher bridge; and enable native OpenRC `chrony`
+  in a non-blocking, network-independent startup mode so it can
+  synchronize after connectivity appears on a fresh image.
+- `finalize-artix-openrc-rootfs.sh` — verify the completed OpenRC service
+  policy, install the target-specific deterministic `cmdline.txt` and
+  `/etc/fstab`, and require the complete OpenRC runlevel graph to remain
+  unchanged.
+- `build-artix-openrc-image.sh` — assemble a finalized Artix rootfs into the
+  deterministic two-partition microSD image using the shared partition,
+  rootfs-copy, compression and checksum helpers; validate the populated image
+  before filesystem checks and emit the target manifest/checksums/`.img.zst`.
+- `build-artix-openrc.sh` — host orchestrator for the complete Artix image
+  path. It accepts exact caller-supplied kernel/Raspberry Pi payloads plus
+  offline NetworkManager, BlueZ and runtime package closures, runs all Artix
+  rootfs integration layers in order, finalizes boot identity, and invokes the image
+  builder. Package acquisition remains separate from deterministic assembly.
+- `verify-artix-openrc-baseline-bundle.sh` — verify the accepted external
+  Artix baseline bundle against `image/artix-openrc/release-baseline.lock`,
+  including the exact payload file set, SHA-256 identities, rootfs identity,
+  package architectures and primary package metadata.
+- `prepare-artix-openrc-release-baseline.sh` — for a fresh clone, download the
+  exact deterministic GitHub Release archive recorded by the Artix baseline
+  lock, verify it before extraction, verify the extracted bundle, and acquire
+  the builder image by immutable registry digest. This is the only
+  network-enabled preparation step for the accepted locked rebuild.
+- `build-artix-openrc-release-baseline.sh` — perform the accepted Artix locked
+  rebuild from that bundle using the exact locally-present validated builder
+  image, with container networking disabled and no live package refresh, rootfs
+  download, or builder-image pull. It emits the normal validated Artix image
+  artifacts plus a final package inventory for output-side comparison.

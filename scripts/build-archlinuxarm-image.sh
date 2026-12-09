@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if [[ "$(id -u)" -ne 0 ]]; then
-    printf 'ERROR: Stage 10 image builder must run as root on the build host.\n' >&2
+    printf 'ERROR: Arch Linux ARM image builder must run as root on the build host.\n' >&2
     exit 1
 fi
 
@@ -25,10 +25,16 @@ source "$repo_root/image/archlinuxarm/image-layout.lock"
 source "$repo_root/kernel/source.lock"
 # shellcheck disable=SC1091
 source "$repo_root/image/archlinuxarm/release-baseline.lock"
+# shellcheck disable=SC1091
+source "$repo_root/scripts/lib/image-partition-filesystems.sh"
+# shellcheck disable=SC1091
+source "$repo_root/scripts/lib/image-rootfs-copy.sh"
+# shellcheck disable=SC1091
+source "$repo_root/scripts/lib/image-artifacts.sh"
 
 kernel_release="${UCONSOLE_IMAGE_KERNEL_RELEASE:-$BASELINE_KERNEL_RELEASE}"
 rpi_linux_commit="${UCONSOLE_IMAGE_RPI_LINUX_COMMIT:-$RPI_LINUX_COMMIT}"
-image_checkpoint="${UCONSOLE_IMAGE_CHECKPOINT:-Stage10}"
+image_checkpoint="${UCONSOLE_IMAGE_CHECKPOINT:-archlinuxarm}"
 image_variant="${UCONSOLE_IMAGE_VARIANT:-}"
 
 if [[ ! "$kernel_release" =~ ^[0-9]+\.[0-9]+\.[0-9]+-[0-9]+-uconsole$ ]]; then
@@ -79,7 +85,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-printf 'Checking Stage 10 image-layout contract...\n'
+printf 'Checking Arch Linux ARM image-layout contract...\n'
 
 [[ "$PARTITION_TABLE" == "dos" ]]
 [[ "$LOGICAL_SECTOR_SIZE" == "512" ]]
@@ -113,7 +119,7 @@ test -s "$rootfs/usr/lib/modules/$kernel_release/modules.alias"
 test -e "$rootfs/usr/lib/modules/$kernel_release/modules.devname"
 
 cmp -s \
-    "$repo_root/image/archlinuxarm/boot/config-uconsole-cm4.txt" \
+    "$repo_root/image/shared/boot/config-uconsole-cm4.txt" \
     "$rootfs/boot/config.txt"
 cmp -s \
     "$repo_root/image/archlinuxarm/boot/cmdline-uconsole-cm4.txt" \
@@ -129,7 +135,7 @@ mapfile -t package_files < <(
         | sort
 )
 if [[ "${#package_files[@]}" -ne 1 ]]; then
-    printf 'ERROR: expected exactly one Stage 10 linux-uconsole package.\n' >&2
+    printf 'ERROR: expected exactly one Arch Linux ARM linux-uconsole package.\n' >&2
     exit 1
 fi
 package_file="${package_files[0]}"
@@ -154,25 +160,7 @@ if [[ "$actual_sector_size" != "$LOGICAL_SECTOR_SIZE" ]]; then
     exit 1
 fi
 
-printf 'Writing deterministic DOS partition table...\n'
-sfdisk \
-    --wipe always \
-    "$loopdev" <<EOF
-label: dos
-label-id: $DISK_IDENTIFIER_HEX
-unit: sectors
-sector-size: $LOGICAL_SECTOR_SIZE
-
-start=$BOOT_START_SECTOR, size=$BOOT_SIZE_SECTORS, type=$BOOT_PARTITION_TYPE, bootable
-start=$ROOT_START_SECTOR, type=$ROOT_PARTITION_TYPE
-EOF
-
-actual_disk_id="$(sfdisk --disk-id "$loopdev" | tr '[:upper:]' '[:lower:]')"
-if [[ "$actual_disk_id" != "${DISK_IDENTIFIER_HEX,,}" ]]; then
-    printf 'ERROR: disk identifier mismatch: got %s expected %s\n' \
-        "$actual_disk_id" "${DISK_IDENTIFIER_HEX,,}" >&2
-    exit 1
-fi
+uconsole_write_image_partition_table "$loopdev"
 
 printf 'Reattaching image with partition scanning enabled...\n'
 losetup -d "$loopdev"
@@ -186,7 +174,10 @@ loopdev="$(
         --sector-size "$LOGICAL_SECTOR_SIZE" \
         "$image"
 )"
-udevadm settle
+
+# --partscan asks the kernel to scan this loop device's partition table.
+# Avoid a global udevadm settle here: unrelated host udev work must not block
+# image assembly. The target partition nodes are polled explicitly below.
 
 actual_sector_size="$(blockdev --getss "$loopdev")"
 if [[ "$actual_sector_size" != "$LOGICAL_SECTOR_SIZE" ]]; then
@@ -209,44 +200,7 @@ for part in "$boot_part" "$root_part"; do
     fi
 done
 
-printf 'Creating deterministic FAT boot filesystem...\n'
-mkfs.vfat \
-    -F 32 \
-    -i "$BOOT_VOLUME_ID_HEX" \
-    -n "$BOOT_FILESYSTEM_LABEL" \
-    "$boot_part"
-
-printf 'Creating deterministic ext4 root filesystem identity...\n'
-mkfs.ext4 \
-    -F \
-    -U "$ROOT_FILESYSTEM_UUID" \
-    -L "$ROOT_FILESYSTEM_LABEL" \
-    -m 0 \
-    -E lazy_itable_init=0,lazy_journal_init=0 \
-    "$root_part"
-
-actual_boot_partuuid="$(blkid -s PARTUUID -o value "$boot_part")"
-actual_root_partuuid="$(blkid -s PARTUUID -o value "$root_part")"
-
-if [[ "${actual_boot_partuuid,,}" != "${BOOT_PARTUUID,,}" ]]; then
-    printf 'ERROR: boot PARTUUID mismatch: got %s expected %s\n' \
-        "$actual_boot_partuuid" "$BOOT_PARTUUID" >&2
-    exit 1
-fi
-
-if [[ "${actual_root_partuuid,,}" != "${ROOT_PARTUUID,,}" ]]; then
-    printf 'ERROR: root PARTUUID mismatch: got %s expected %s\n' \
-        "$actual_root_partuuid" "$ROOT_PARTUUID" >&2
-    exit 1
-fi
-
-actual_boot_label="$(blkid -s LABEL -o value "$boot_part")"
-actual_root_label="$(blkid -s LABEL -o value "$root_part")"
-actual_root_uuid="$(blkid -s UUID -o value "$root_part")"
-
-[[ "$actual_boot_label" == "$BOOT_FILESYSTEM_LABEL" ]]
-[[ "$actual_root_label" == "$ROOT_FILESYSTEM_LABEL" ]]
-[[ "${actual_root_uuid,,}" == "${ROOT_FILESYSTEM_UUID,,}" ]]
+uconsole_format_image_filesystems "$boot_part" "$root_part"
 
 printf 'Mounting image filesystems...\n'
 mount "$root_part" "$mount_root"
@@ -254,34 +208,15 @@ mkdir -p "$mount_root/boot"
 mount "$boot_part" "$mount_root/boot"
 
 printf 'Checking rootfs capacity before copy...\n'
-root_available="$(df --output=avail -B1 "$mount_root" | tail -n1 | tr -d ' ')"
-root_required="$(du -sx -B1 "$rootfs" --exclude="$rootfs/boot" | awk '{print $1}')"
-
 # Require at least 512 MiB free after the estimated root copy.
 safety_bytes=$((512 * 1024 * 1024))
-if (( root_required + safety_bytes > root_available )); then
-    printf 'ERROR: Stage 10 root partition too small: required=%s available=%s safety=%s\n' \
-        "$root_required" "$root_available" "$safety_bytes" >&2
-    exit 1
-fi
+uconsole_check_image_rootfs_capacity \
+    "$rootfs" \
+    "$mount_root" \
+    "$safety_bytes" \
+    "Arch Linux ARM"
 
-printf 'Copying root filesystem with ownership/xattrs preserved...\n'
-rsync \
-    -aHAX \
-    --numeric-ids \
-    --exclude='/boot/***' \
-    "$rootfs/" \
-    "$mount_root/"
-
-printf 'Copying boot filesystem content to FAT partition...\n'
-rsync \
-    -rltL \
-    --delete \
-    --no-perms \
-    --no-owner \
-    --no-group \
-    "$rootfs/boot/" \
-    "$mount_root/boot/"
+uconsole_copy_integrated_rootfs "$rootfs" "$mount_root"
 
 sync
 
@@ -295,7 +230,7 @@ test -s "$mount_root/usr/lib/modules/$kernel_release/modules.alias"
 test -e "$mount_root/usr/lib/modules/$kernel_release/modules.devname"
 
 cmp -s \
-    "$repo_root/image/archlinuxarm/boot/config-uconsole-cm4.txt" \
+    "$repo_root/image/shared/boot/config-uconsole-cm4.txt" \
     "$mount_root/boot/config.txt"
 cmp -s \
     "$repo_root/image/archlinuxarm/boot/cmdline-uconsole-cm4.txt" \
@@ -342,24 +277,13 @@ e2fsck -f -n "$root_part"
 losetup -d "$loopdev"
 loopdev=""
 
-printf 'Recording raw image checksum...\n'
-raw_sha256="$(sha256sum "$image" | awk '{print $1}')"
-printf '%s  %s\n' "$raw_sha256" "$(basename "$image")" > "$raw_sha_file"
-
-printf 'Compressing image with zstd using all available CPUs...\n'
-zstd \
-    -T0 \
-    -10 \
-    --force \
+uconsole_compress_and_checksum_image \
     "$image" \
-    -o "$compressed"
-
-zstd -t "$compressed"
-
-compressed_sha256="$(sha256sum "$compressed" | awk '{print $1}')"
-printf '%s  %s\n' \
-    "$compressed_sha256" "$(basename "$compressed")" \
-    > "$compressed_sha_file"
+    "$compressed" \
+    "$raw_sha_file" \
+    "$compressed_sha_file" \
+    raw_sha256 \
+    compressed_sha256
 
 package_sha256="$(sha256sum "$package_file" | awk '{print $1}')"
 
@@ -399,8 +323,8 @@ cp -f "$package_file" "$output_dir/"
 # but remove the 8 GiB raw image to control CI workspace/artifact size.
 rm -f "$image"
 
-printf '\n=== STAGE 10 IMAGE ARTIFACT ===\n'
+printf '\n=== ARCH LINUX ARM IMAGE ARTIFACT ===\n'
 cat "$manifest"
-printf '=== END STAGE 10 IMAGE ARTIFACT ===\n\n'
+printf '=== END ARCH LINUX ARM IMAGE ARTIFACT ===\n\n'
 
-printf 'PASS: Stage 10 partitioned microSD image built and validated.\n'
+printf 'PASS: Arch Linux ARM partitioned microSD image built and validated.\n'

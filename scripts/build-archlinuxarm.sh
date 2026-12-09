@@ -3,9 +3,9 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 container_runtime="${CONTAINER_RUNTIME:-podman}"
-workdir="${UCONSOLE_BUILD_DIR:-$repo_root/build/stage10-host}"
-artifact_dir="${UCONSOLE_ARTIFACT_DIR:-$repo_root/out/stage10}"
-cache_dir="${UCONSOLE_CACHE_DIR:-$repo_root/build/stage10-cache}"
+workdir="${UCONSOLE_BUILD_DIR:-$repo_root/build/archlinuxarm}"
+artifact_dir="${UCONSOLE_ARTIFACT_DIR:-$repo_root/out/archlinuxarm}"
+cache_dir="${UCONSOLE_CACHE_DIR:-$repo_root/build/archlinuxarm-cache}"
 jobs="${JOBS:-$(nproc)}"
 rebuild_kernel="${UCONSOLE_REBUILD_KERNEL:-0}"
 
@@ -102,12 +102,12 @@ mkdir -p "$workdir" "$artifact_dir" "$cache_dir/kernel-packages"
 chmod 0755 "$workdir" "$artifact_dir" "$cache_dir" "$cache_dir/kernel-packages"
 
 kernel_inputs=(
-    "$repo_root/image/archlinuxarm/packages/linux-uconsole/PKGBUILD"
-    "$repo_root/image/archlinuxarm/packages/linux-uconsole/linux-uconsole.preset"
+    "$repo_root/image/shared/packages/linux-uconsole/PKGBUILD"
+    "$repo_root/image/shared/packages/linux-uconsole/linux-uconsole.preset"
     "$repo_root/kernel/config/uconsole-cm4.config"
     "$repo_root/kernel/overlays/clockworkpi-uconsole-cm4-overlay.dts"
     "$repo_root/kernel/drivers/uconsole-amp-switch.c"
-    "$repo_root/scripts/stage-arch-kernel-package.sh"
+    "$repo_root/scripts/stage-kernel-package.sh"
 )
 for patch_file in "$repo_root"/kernel/patches/000[1-5]-*.patch; do
     kernel_inputs+=("$patch_file")
@@ -161,7 +161,7 @@ set +e
             aarch64-linux-gnu-gcc \
             bc bison curl dtc flex git gnupg inetutils kmod \
             libarchive libcap libelf openssl patch perl python rsync
-        bash /repo/scripts/build-stage10-rootfs.sh \
+        bash /repo/scripts/build-archlinuxarm-rootfs.sh \
             /work/rootfs \
             /work/packages
     '
@@ -192,7 +192,7 @@ if [[ "$container_status" -ne 0 ]]; then
 fi
 
 printf 'Building and validating partitioned microSD image...\n'
-sudo -n bash "$repo_root/scripts/build-stage10-image.sh" \
+sudo -n bash "$repo_root/scripts/build-archlinuxarm-image.sh" \
     "$workdir/rootfs" \
     "$workdir/packages" \
     "$artifact_dir"
