@@ -174,7 +174,10 @@ loopdev="$(
         --sector-size "$LOGICAL_SECTOR_SIZE" \
         "$image"
 )"
-udevadm settle
+
+# --partscan asks the kernel to scan this loop device's partition table.
+# Avoid a global udevadm settle here: unrelated host udev work must not block
+# image assembly. The target partition nodes are polled explicitly below.
 
 actual_sector_size="$(blockdev --getss "$loopdev")"
 if [[ "$actual_sector_size" != "$LOGICAL_SECTOR_SIZE" ]]; then
