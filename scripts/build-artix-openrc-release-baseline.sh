@@ -268,7 +268,6 @@ fi
 
 printf '\n=== ARTIX LOCKED REBUILD ===\n'
 printf 'baseline_id=%s\n' "$ARTIX_BASELINE_ID"
-printf 'validated_git_commit=%s\n' "$ARTIX_BASELINE_VALIDATED_GIT_COMMIT"
 printf 'builder_image_id=%s\n' "$builder_image_id"
 printf 'builder_image_digest=%s\n' "$ARTIX_BASELINE_BUILDER_IMAGE_DIGEST"
 printf 'container_network=none\n'
