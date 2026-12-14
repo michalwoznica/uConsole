@@ -245,13 +245,13 @@ it is not a new physical-validation candidate.
   Artix baseline bundle against `image/artix-openrc/release-baseline.lock`,
   including the exact payload file set, SHA-256 identities, rootfs identity,
   package architectures and primary package metadata.
-- `prepare-artix-openrc-release-baseline.sh` — for a fresh clone, download the
-  exact deterministic GitHub Release archive recorded by the Artix baseline
-  lock, verify it before extraction, verify the extracted bundle, and acquire
-  the builder image by immutable registry digest. This is the only
-  network-enabled preparation step for the accepted locked rebuild.
 - `build-artix-openrc-release-baseline.sh` — perform the accepted Artix locked
-  rebuild from that bundle using the exact locally-present validated builder
-  image, with container networking disabled and no live package refresh, rootfs
-  download, or builder-image pull. It emits the normal validated Artix image
-  artifacts plus a final package inventory for output-side comparison.
+  rebuild from that local bundle using the exact locally-present validated
+  builder image, with container networking disabled and no live package refresh,
+  rootfs download, or builder-image pull. It emits the normal validated Artix
+  image artifacts plus a final package inventory for output-side comparison.
+
+The Artix baseline scripts intentionally operate only on the current checkout
+and local baseline bundle. They do not inspect the current Git branch or tag,
+query Git remotes, or discover/download GitHub Release assets. Release tagging
+and publication are separate from baseline verification and rebuilding.

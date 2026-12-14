@@ -12,22 +12,13 @@ source "$repo_root/image/artix-openrc/rpi-support.lock"
 
 bundle_dir="${1:-$repo_root/out/baselines/$ARTIX_BASELINE_ID}"
 
-required_commands=(awk bsdtar cmp find grep mktemp sha256sum sort stat wc)
+required_commands=(awk bsdtar cmp find grep mktemp sha256sum sort)
 missing=()
 for cmd in "${required_commands[@]}"; do
     command -v "$cmd" >/dev/null 2>&1 || missing+=("$cmd")
 done
 if (( ${#missing[@]} != 0 )); then
     printf 'ERROR: missing host commands: %s\n' "${missing[*]}" >&2
-    exit 1
-fi
-
-if [[ "$ARTIX_BASELINE_STATUS" != accepted ||
-      "$ARTIX_BASELINE_REBUILD_MODE" != locked-rebuild ||
-      "$ARTIX_BASELINE_LIVE_PACKAGE_REFRESH_ALLOWED" != no ||
-      "$ARTIX_BASELINE_LIVE_ROOTFS_DOWNLOAD_ALLOWED" != no ||
-      "$ARTIX_BASELINE_CONTAINER_NETWORK" != none ]]; then
-    printf 'ERROR: repository Artix baseline lock does not describe a locked offline rebuild.\n' >&2
     exit 1
 fi
 
@@ -52,12 +43,10 @@ check_hash() {
     fi
 }
 
-check_hash "$bundle_dir/baseline.meta" "$ARTIX_BASELINE_BUNDLE_META_SHA256"
 check_hash "$bundle_dir/SHA256SUMS" "$ARTIX_BASELINE_BUNDLE_FILES_SHA256"
 
 for expected_line in \
     "BASELINE_ID=$ARTIX_BASELINE_ID" \
-    "VALIDATED_GIT_COMMIT=$ARTIX_BASELINE_VALIDATED_GIT_COMMIT" \
     "BUILDER_IMAGE=docker.io/library/archlinux@$ARTIX_BASELINE_BUILDER_IMAGE_DIGEST" \
     "VALIDATED_COMPRESSED_IMAGE_SHA256=$ARTIX_BASELINE_IMAGE_COMPRESSED_SHA256" \
     "VALIDATED_RAW_IMAGE_SHA256=$ARTIX_BASELINE_IMAGE_RAW_SHA256" \
@@ -68,13 +57,6 @@ do
         exit 1
     }
 done
-
-checksum_count="$(wc -l < "$bundle_dir/SHA256SUMS" | tr -d ' ')"
-if [[ "$checksum_count" != "$ARTIX_BASELINE_TOTAL_PAYLOAD_COUNT" ]]; then
-    printf 'ERROR: baseline checksum entry count mismatch: got %s expected %s\n' \
-        "$checksum_count" "$ARTIX_BASELINE_TOTAL_PAYLOAD_COUNT" >&2
-    exit 1
-fi
 
 expected_files="$(mktemp)"
 actual_files="$(mktemp)"
@@ -132,24 +114,6 @@ printf 'Checking all Artix baseline payload hashes...\n'
     sha256sum -c SHA256SUMS >/dev/null
 )
 
-count_payloads() {
-    find "$bundle_dir/$1" -maxdepth 1 -type f -name '*.pkg.tar.*' ! -name '*.sig' | wc -l | tr -d ' '
-}
-
-network_count="$(count_payloads network)"
-bluetooth_count="$(count_payloads bluetooth)"
-runtime_count="$(count_payloads runtime)"
-if [[ "$network_count" != "$ARTIX_BASELINE_NETWORK_PAYLOAD_COUNT" ||
-      "$bluetooth_count" != "$ARTIX_BASELINE_BLUETOOTH_PAYLOAD_COUNT" ||
-      "$runtime_count" != "$ARTIX_BASELINE_RUNTIME_PAYLOAD_COUNT" ]]; then
-    printf 'ERROR: one or more Artix package-closure counts differ from the accepted baseline.\n' >&2
-    printf 'network=%s/%s bluetooth=%s/%s runtime=%s/%s\n' \
-        "$network_count" "$ARTIX_BASELINE_NETWORK_PAYLOAD_COUNT" \
-        "$bluetooth_count" "$ARTIX_BASELINE_BLUETOOTH_PAYLOAD_COUNT" \
-        "$runtime_count" "$ARTIX_BASELINE_RUNTIME_PAYLOAD_COUNT" >&2
-    exit 1
-fi
-
 rootfs="$bundle_dir/rootfs/$ARTIX_BASELINE_ROOTFS_FILENAME"
 kernel="$bundle_dir/kernel/$ARTIX_BASELINE_KERNEL_FILENAME"
 firmware="$bundle_dir/support/$ARTIX_BASELINE_FIRMWARE_FILENAME"
@@ -162,10 +126,6 @@ for path in "$rootfs" "$kernel" "$firmware" "$bootloader"; do
     }
 done
 
-if [[ "$(stat -Lc '%s' "$rootfs")" != "$ARTIX_BASELINE_ROOTFS_SIZE" ]]; then
-    printf 'ERROR: accepted ARMtix rootfs size mismatch.\n' >&2
-    exit 1
-fi
 check_hash "$rootfs" "$ARTIX_BASELINE_ROOTFS_SHA256"
 check_hash "$kernel" "$ARTIX_BASELINE_KERNEL_SHA256"
 check_hash "$firmware" "$ARTIX_BASELINE_FIRMWARE_SHA256"

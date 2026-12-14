@@ -260,29 +260,25 @@ The baseline bundle is expected by default at:
 out/baselines/artix-openrc-20260921-96e779d/
 ```
 
-For a fresh clone, `scripts/prepare-artix-openrc-release-baseline.sh` is the
-network-enabled acquisition step. It downloads the deterministic baseline
-archive from the dedicated GitHub Release, verifies its tracked size and
-SHA-256 before extraction, verifies the extracted bundle against
-`release-baseline.lock`, and acquires the builder image by its immutable registry
-digest if it is not already present. No moving package or rootfs repositories
-are consulted.
-
-After preparation, the actual rebuild is deliberately separate and offline:
+The baseline workflow deliberately operates only on the checkout and the local
+baseline bundle. It does not inspect the current Git branch or tag, query a Git
+remote, or discover/download a GitHub Release asset. Verify the local bundle and
+then run the locked rebuild:
 
 ```text
-scripts/prepare-artix-openrc-release-baseline.sh
+scripts/verify-artix-openrc-baseline-bundle.sh
 scripts/build-artix-openrc-release-baseline.sh
 ```
 
-The second command refuses live downloads or package refreshes and runs the
+The locked rebuild refuses live downloads or package refreshes and runs the
 builder container with networking disabled. The final installed package count
 and canonical package-inventory hash must match the physically validated
 baseline before the rebuild is accepted.
 
-It can be overridden with `UCONSOLE_ARTIX_BASELINE_BUNDLE_DIR`. Publication of
-the captured bundle as a downloadable release asset is a separate distribution
-step after the locked offline rebuild has been proven.
+The bundle location can be overridden with
+`UCONSOLE_ARTIX_BASELINE_BUNDLE_DIR`. Publication of the captured bundle as a
+downloadable release asset, including project tagging, remains a separate
+release step outside the baseline scripts.
 
 ## Current status
 

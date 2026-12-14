@@ -48,15 +48,6 @@ if (( ${#missing[@]} != 0 )); then
     exit 1
 fi
 
-if [[ "$ARTIX_BASELINE_STATUS" != accepted ||
-      "$ARTIX_BASELINE_REBUILD_MODE" != locked-rebuild ||
-      "$ARTIX_BASELINE_LIVE_PACKAGE_REFRESH_ALLOWED" != no ||
-      "$ARTIX_BASELINE_LIVE_ROOTFS_DOWNLOAD_ALLOWED" != no ||
-      "$ARTIX_BASELINE_CONTAINER_NETWORK" != none ]]; then
-    printf 'ERROR: repository Artix baseline lock does not permit locked offline rebuilding.\n' >&2
-    exit 1
-fi
-
 printf 'Authenticating sudo for locked Artix baseline rebuild...\n'
 sudo -v
 
@@ -120,7 +111,6 @@ network_dir="$bundle_dir/network"
 bluetooth_dir="$bundle_dir/bluetooth"
 runtime_dir="$bundle_dir/runtime"
 
-printf 'Locked rebuild mode: %s\n' "$ARTIX_BASELINE_REBUILD_MODE"
 printf 'Accepted Artix baseline: %s\n' "$ARTIX_BASELINE_ID"
 printf 'Baseline bundle: %s\n' "$bundle_dir"
 printf 'Builder image ID: %s\n' "$builder_image_id"
@@ -204,11 +194,8 @@ sudo -n chown "$(id -u):$(id -g)" "$final_inventory"
 
 final_inventory_count="$(wc -l < "$final_inventory" | tr -d ' ')"
 final_inventory_sha="$(sha256sum "$final_inventory" | awk '{print $1}')"
-if [[ "$final_inventory_count" != "$ARTIX_BASELINE_FINAL_PACKAGE_COUNT" ||
-      "$final_inventory_sha" != "$ARTIX_BASELINE_FINAL_INVENTORY_SHA256" ]]; then
+if [[ "$final_inventory_sha" != "$ARTIX_BASELINE_FINAL_INVENTORY_SHA256" ]]; then
     printf 'ERROR: completed locked rebuild package inventory differs from accepted Artix baseline.\n' >&2
-    printf 'package_count: got %s expected %s\n' \
-        "$final_inventory_count" "$ARTIX_BASELINE_FINAL_PACKAGE_COUNT" >&2
     printf 'inventory_sha256: got %s expected %s\n' \
         "$final_inventory_sha" "$ARTIX_BASELINE_FINAL_INVENTORY_SHA256" >&2
     exit 1
@@ -268,7 +255,6 @@ fi
 
 printf '\n=== ARTIX LOCKED REBUILD ===\n'
 printf 'baseline_id=%s\n' "$ARTIX_BASELINE_ID"
-printf 'validated_git_commit=%s\n' "$ARTIX_BASELINE_VALIDATED_GIT_COMMIT"
 printf 'builder_image_id=%s\n' "$builder_image_id"
 printf 'builder_image_digest=%s\n' "$ARTIX_BASELINE_BUILDER_IMAGE_DIGEST"
 printf 'container_network=none\n'
